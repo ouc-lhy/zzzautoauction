@@ -1,0 +1,5 @@
+# 原程序 exe 交给 LFS：单文件 107MB，超过 GitHub 普通对象 100MB 的硬上限
+*.exe filter=lfs diff=lfs merge=lfs -text
+
+# marshal 出来的字节码是二进制，禁止任何换行/编码转换
+*.code binary

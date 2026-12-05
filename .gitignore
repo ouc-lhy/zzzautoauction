@@ -1,0 +1,17 @@
+# 运行时产物
+logs/
+screens*/
+*.jsonl
+coords.json
+timing.json
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
