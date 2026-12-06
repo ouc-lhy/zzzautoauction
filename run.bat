@@ -34,8 +34,8 @@ call :probe "%ProgramFiles%\Python312\python.exe"
 call :probe "C:\Python312\python.exe"
 rem uv keeps its own builds here; the py launcher tags them
 rem "Astral/CPython3.12.x" so "py -3.12" does NOT match them.
-for /d %%d in ("%APPDATA%\uv\python\cpython-3.12-*") do call :probe "%%~fd\python.exe"
-for /d %%d in ("%LOCALAPPDATA%\uv\python\cpython-3.12-*") do call :probe "%%~fd\python.exe"
+for /d %%d in ("%APPDATA%\uv\python\cpython-3.12*") do call :probe "%%~fd\python.exe"
+for /d %%d in ("%LOCALAPPDATA%\uv\python\cpython-3.12*") do call :probe "%%~fd\python.exe"
 if not defined PY312 (
     py -3.12 -c "import sys;sys.exit(0 if sys.version_info[:2]==(3,12) else 1)" >nul 2>&1
     if not errorlevel 1 (
