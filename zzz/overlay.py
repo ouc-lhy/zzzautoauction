@@ -10,6 +10,8 @@ import tkinter as tk
 
 from PIL import ImageDraw
 
+from . import geom
+
 BG = "#181a1f"
 FG = "#d7dae0"
 DIM = "#8a919c"
@@ -107,13 +109,14 @@ class Overlay:
         l, t, r, b = self.rect()
         ox, oy = origin
         x0, y0, cw, ch = crop
-        sx, sy = 1920.0 / cw, 1080.0 / ch
+        sx, sy = geom.BASE_W / float(cw), geom.BASE_H / float(ch)
         bl = (l - ox - x0) * sx
         bt = (t - oy - y0) * sy
         br = (r - ox - x0) * sx
         bb = (b - oy - y0) * sy
         bl, bt = max(0.0, bl), max(0.0, bt)
-        br, bb = min(1920.0, br), min(1080.0, bb)
+        br = min(float(geom.BASE_W), br)
+        bb = min(float(geom.BASE_H), bb)
         if br - bl < 8 or bb - bt < 8:
             return False
         ImageDraw.Draw(img).rectangle([bl, bt, br, bb], fill=BG)

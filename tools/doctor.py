@@ -119,15 +119,16 @@ def check_ocr(mods):
 def check_window():
     print("\n== 游戏窗口 ==")
     try:
-        from zzz import win
+        from zzz import geom, win
         w = win.find_window()
         if not w:
             rec(False, "find_window", "没找到。启动游戏并保持窗口化（不是全屏）")
             return
         rec(True, w["title"], "客户区 %dx%d" % (w["w"], w["h"]))
-        if (w["w"], w["h"]) != (1920, 1080):
-            print("        识别用的归一化坐标按 1920x1080 推导。"
-                  "客户区不是这个尺寸时仍能跑，但按钮定位可能偏。")
+        print("        " + geom.describe(w["w"], w["h"]))
+        if not geom.aspect_ok(w["w"], w["h"]):
+            print("        宽高比 %.3f 偏离 16:9，画面会被居中裁掉一部分，"
+                  "靠边的按钮可能点偏" % (w["w"] / float(w["h"])))
     except Exception as exc:
         rec(False, "find_window", "%r" % (exc,))
 

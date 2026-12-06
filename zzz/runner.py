@@ -12,7 +12,7 @@ import os
 import re
 import time
 
-from . import act, config, guard, locate, overlay, refmods, win
+from . import act, config, geom, guard, locate, overlay, policy, refmods, win
 
 IDLE_STAGES = {"matching"}
 
@@ -155,6 +155,8 @@ class Runner:
         self.mods = refmods.load_all()
         self.vision = self.mods["vision"]
         self.eng = self.mods["strategy"].ValuationEngine()
+        # 上限按估值取整，信息窗提示和最终拍卖判定共用这一个值
+        policy.apply(self.mods["strategy"].ValuationEngine)
         self._ocr = None
         self.win = None
         self.origin = (0, 0)
@@ -196,7 +198,7 @@ class Runner:
         if self.ui:
             self.ui.place_clear(self.origin, w["w"], w["h"])
         self.g.log(ev="attach", title=w["title"], size=(w["w"], w["h"]),
-                   on_top=w.get("on_top"))
+                   crop=geom.fit_crop(w["w"], w["h"]), on_top=w.get("on_top"))
         return w
 
     def _reattach(self, force=False):
@@ -219,7 +221,7 @@ class Runner:
         self.origin = win.client_origin(w["hwnd"])
         if first:
             self.g.log(ev="attach", title=w["title"], size=(w["w"], w["h"]),
-                       on_top=w.get("on_top"))
+                       crop=geom.fit_crop(w["w"], w["h"]), on_top=w.get("on_top"))
             if self.ui:
                 self.ui.place_clear(self.origin, w["w"], w["h"])
         return True
@@ -228,22 +230,16 @@ class Runner:
         """抓一帧并归一到 1920x1080，同时记下裁切参数供反算。"""
         raw = win.grab(self.win)
         W, H = raw.size
-        tw = int(round(H * 16 / 9.0))
-        if tw <= W:
-            x0, y0, cw, ch = (W - tw) // 2, 0, tw, H
-        else:
-            th = int(round(W * 9 / 16.0))
-            x0, y0, cw, ch = 0, (H - th) // 2, W, th
+        x0, y0, cw, ch = geom.fit_crop(W, H)
         self._crop = (x0, y0, cw, ch)
-        img = raw.crop((x0, y0, x0 + cw, y0 + ch)).resize((1920, 1080), 1)
+        img = raw.crop((x0, y0, x0 + cw, y0 + ch)).resize((geom.BASE_W, geom.BASE_H), 1)
         # 信息窗是置顶的，会被一起截进来；先涂掉再去识别
         if self.ui:
             self.ui.mask(img, self.origin, self._crop)
         return raw, img
 
     def _to_client(self, p1920):
-        x0, y0, cw, ch = self._crop
-        return (x0 + p1920[0] * cw / 1920.0, y0 + p1920[1] * ch / 1080.0)
+        return geom.to_client(p1920, self._crop)
 
     def _scan(self, img, stage):
         """按图像内容缓存扫描结果。OCR 已被 _CachedOCR 算过，这里几乎是空转，
@@ -295,7 +291,7 @@ class Runner:
         """用刚抓的一帧，在目标附近小范围 OCR，确认按钮还在。"""
         raw = win.grab(self.win)
         x0, y0, cw, ch = self._crop
-        sx, sy = cw / 1920.0, ch / 1080.0
+        sx, sy = cw / float(geom.BASE_W), ch / float(geom.BASE_H)
         bx0 = int(x0 + (p1920[0] - tol) * sx)
         bx1 = int(x0 + (p1920[0] + tol) * sx)
         by0 = int(y0 + (p1920[1] - tol * 0.55) * sy)

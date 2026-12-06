@@ -1,6 +1,7 @@
 """坐标标定：把鼠标移到按钮上按 F8 记录，按 Esc 跳过当前项，Ctrl+C 保存退出。
 
-只认客户区相对坐标，窗口挪位置不用重标；改分辨率必须重标。
+记录的是 1920x1080 空间坐标，跟客户区实际尺寸无关：在 1920x1080 和
+2124x1188 上标出来的值可以直接互换，换分辨率不用重标。
 
 这些按钮分散在 9 个不同界面上，一局里挨个出现，所以标定要分次做：
 开着本脚本，游戏走到哪个界面就记哪个。已经记过的项默认自动跳过。
@@ -18,7 +19,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from zzz import act, config, win
+from zzz import act, config, geom, win
 
 VK_F8 = 0x77
 VK_ESC = 0x1B
@@ -64,7 +65,7 @@ def pick_groups(args):
 
 
 def cmd_list(coords):
-    print("客户区相对坐标已存 %s\n" % config.COORD_PATH)
+    print("1920x1080 空间坐标已存 %s\n" % config.COORD_PATH)
     for name, keys in GROUPS:
         print("[%s]" % name)
         for k in keys:
@@ -90,12 +91,15 @@ def main():
 
     w = win.find_window()
     if not w:
-        print("没找到游戏窗口。先启动游戏，切到 1920x1080 无边框窗口")
+        print("没找到游戏窗口。先启动游戏，切到无边框窗口模式")
         return
     ox, oy = win.client_origin(w["hwnd"])
+    crop = geom.fit_crop(w["w"], w["h"])
     print("窗口 %s  客户区 %dx%d  原点(%d,%d)" % (w["title"], w["w"], w["h"], ox, oy))
-    if (w["w"], w["h"]) != (1920, 1080):
-        print("⚠ 客户区不是 1920x1080，识别坐标是按这个尺寸写死的，标了也用不了")
+    print("  " + geom.describe(w["w"], w["h"]))
+    if not geom.aspect_ok(w["w"], w["h"]):
+        print("⚠ 客户区宽高比 %.3f 偏离 16:9，画面会被居中裁掉一部分，"
+              "靠边的按钮可能标不到" % (w["w"] / float(w["h"])))
     print("把鼠标移到目标按钮上按 F8；按 Esc 跳过当前项；Ctrl+C 保存退出\n")
 
     todo = []
@@ -126,7 +130,10 @@ def main():
             while not done:
                 if act.is_key_down(VK_F8):
                     sx, sy = act.cursor_pos()
-                    coords[key] = [sx - ox, sy - oy]
+                    # 光标是屏幕坐标，先减客户区原点得到客户区像素，
+                    # 再换算到 1920 空间，跟运行时 _to_client 走同一套参数
+                    bx, by = geom.to_base((sx - ox, sy - oy), crop)
+                    coords[key] = [int(round(bx)), int(round(by))]
                     print("   记录 %s = %s" % (key, coords[key]))
                     wait_key(VK_F8)
                     config.save_coords(coords)   # 每记一项就落盘，中途崩了不丢

@@ -24,7 +24,8 @@ DEFAULT_TIMING = {
     "dry_run": True,
 }
 
-# 键名 -> 说明。坐标是游戏窗口客户区内的相对像素，由 calibrate.py 生成
+# 键名 -> 说明。坐标是 1920x1080 识别空间的像素，由 calibrate.py 生成。
+# 客户区实际是 1920x1080 还是 2124x1188 都不影响这里，运行时按比例反算。
 COORD_KEYS = {
     "btn_match": "大厅「匹配」按钮",
     "btn_ready": "匹配成功弹窗「准备」",
